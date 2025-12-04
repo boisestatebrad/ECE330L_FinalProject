@@ -20,6 +20,8 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "stm32f4xx_it.h"
+#include "seg7.h"
+
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 /* USER CODE END Includes */
@@ -47,7 +49,10 @@
 /* Private function prototypes -----------------------------------------------*/
 /* USER CODE BEGIN PFP */
 
+extern void Update_Display(int index);
+
 /* USER CODE END PFP */
+
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
@@ -183,48 +188,61 @@ void PendSV_Handler(void)
   */
 void SysTick_Handler(void)
 {
-  /* USER CODE BEGIN SysTick_IRQn 0 */
+    COUNT++;         // Increment note duration counter
+    Vibrato_Count++; // Increment the note vibrato effect counter
 
-COUNT++;  // Increment note duration counter
-Vibrato_Count++; // Increment the note vibrato effect counter
+    /* This code applies vibrato to the current note that is playing  */
+    if (Vibrato_Count >= Vibrato_Rate)
+    {
+        Vibrato_Count = 0;
+        if (Song[INDEX].note > 0)
+        {
+            Song[INDEX].note += Vibrato_Depth;
+            if (Song[INDEX].note > (Save_Note + Vibrato_Depth))
+            {
+                Song[INDEX].note = Save_Note - Vibrato_Depth;
+            }
+        }
+    }
 
-/* This code applies vibrato to the current note that is playing  */
-if (Vibrato_Count >= Vibrato_Rate)
-{
-	Vibrato_Count = 0;
-	if (Song[INDEX].note > 0)
-		{
-			Song[INDEX].note += Vibrato_Depth;
-			if (Song[INDEX].note > (Save_Note + Vibrato_Depth)) Song[INDEX].note = Save_Note - Vibrato_Depth;
+    // Handle 7-seg animation / scrolling (startup / game over text)
+    if (Animate_On > 0)
+    {
+        Delay_counter++;
+        if (Delay_counter > Delay_msec)
+        {
+            Delay_counter = 0;
 
-		}
+            // Write 8 chars to the 7-seg display
+            Seven_Segment_Digit(7, *(Message_Pointer),   0);
+            Seven_Segment_Digit(6, *(Message_Pointer+1), 0);
+            Seven_Segment_Digit(5, *(Message_Pointer+2), 0);
+            Seven_Segment_Digit(4, *(Message_Pointer+3), 0);
+            Seven_Segment_Digit(3, *(Message_Pointer+4), 0);
+            Seven_Segment_Digit(2, *(Message_Pointer+5), 0);
+            Seven_Segment_Digit(1, *(Message_Pointer+6), 0);
+            Seven_Segment_Digit(0, *(Message_Pointer+7), 0);
+
+            // Move window one character to the right in the message
+            Message_Pointer++;
+
+            // If we've reached the end (minus 8 chars), wrap back to the start
+            if ((Message_Pointer - Save_Pointer) >= (Message_Length - 8))
+            {
+                Message_Pointer = Save_Pointer;
+            }
+        }
+    }
+
+    // GAME MODE: refresh display every SysTick using current paddle + note
+    if (Started && (Animate_On == 0))
+    {
+        Update_Display(INDEX);
+    }
+
+    HAL_IncTick();
 }
 
-if (Animate_On > 0)
-{
-	Delay_counter++;
-	if (Delay_counter > Delay_msec)
-	{
-		Delay_counter = 0;
-		Seven_Segment_Digit(7,*(Message_Pointer),0);
-		Seven_Segment_Digit(6,*(Message_Pointer+1),0);
-		Seven_Segment_Digit(5,*(Message_Pointer+2),0);
-		Seven_Segment_Digit(4,*(Message_Pointer+3),0);
-		Seven_Segment_Digit(3,*(Message_Pointer+4),0);
-		Seven_Segment_Digit(2,*(Message_Pointer+5),0);
-		Seven_Segment_Digit(1,*(Message_Pointer+6),0);
-		Seven_Segment_Digit(0,*(Message_Pointer+7),0);
-		Message_Pointer++;
-		if ((Message_Pointer - Save_Pointer) >= (Message_Length-8)) Message_Pointer = Save_Pointer;
-
-	}
-}
-  /* USER CODE END SysTick_IRQn 0 */
-  HAL_IncTick();
-  /* USER CODE BEGIN SysTick_IRQn 1 */
-
-  /* USER CODE END SysTick_IRQn 1 */
-}
 
 /******************************************************************************/
 /* STM32F4xx Peripheral Interrupt Handlers                                    */
@@ -254,19 +272,18 @@ void TIM7_IRQHandler(void)
 			TONE = 0;
 		}
 	}
-	else if ((Music_ON > 0) && Song[INDEX].tempo/Song[INDEX].size > COUNT)
+	else if ((Music_ON > 0) && Song[INDEX].tempo/Song[INDEX].size >= COUNT)
 	{
-		TONE = 0;
-	}
-	else if ((Music_ON > 0) && Song[INDEX].tempo/Song[INDEX].size == COUNT)
-	{
-		COUNT = 0;
-		TONE = 0;
-		if (!(Song[INDEX].end))
-				{
-					INDEX++;
-					Save_Note = Song[INDEX].note;
-				}
+	    COUNT = 0;
+	    TONE  = 0;
+	    if (!(Song[INDEX].end))
+	    {
+	        INDEX++;
+	        Save_Note = Song[INDEX].note;
+
+	        // Update Guitar Hero display for current + next 3 notes
+	        Update_Display(INDEX);
+	    }
 	}
 	else if (Music_ON == 0)
 		{

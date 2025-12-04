@@ -72,5 +72,13 @@ extern "C" {
 #define CHAR_X 33
 #define CHAR_Y 34
 #define CHAR_Z 35
+#define GH_CHAR_BOTTOM_BAR   UNDER      // bottom segment only (0x08)
+#define GH_CHAR_MIDDLE_BAR   DASH       // middle segment only (0x40)
+#define GH_CHAR_TOP_BAR      OVER       // top segment only (0x01)
+#define GH_CHAR_BOTTOM_CUBE  CHAR_T     // bottom half “cube” (0x78 = d+e+f+g)
+// 7-segment driver function prototypes
+void Seven_Segment_Digit (unsigned char digit, unsigned char hex_char, unsigned char dot);
+void Seven_Segment(unsigned int HexValue);
+
 
 #endif /* __SEG7_H */

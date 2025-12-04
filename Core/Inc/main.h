@@ -67,6 +67,11 @@ extern char *Save_Pointer;
 extern char *Message_Pointer;
 extern int Delay_msec;
 extern int Delay_counter;
+extern volatile int Paddle_Center;
+extern volatile char Started;
+
+
+
 /* USER CODE END ET */
 
 /* Exported constants --------------------------------------------------------*/
@@ -257,6 +262,8 @@ void Error_Handler(void);
 #define _16th 16
 #define _32nd 32
 #define rest 0
+
+
 
 /* USER CODE END Private defines */
 
