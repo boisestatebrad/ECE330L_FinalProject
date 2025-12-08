@@ -190,6 +190,13 @@ void SysTick_Handler(void)
 {
     COUNT++;         // Increment note duration counter
     Vibrato_Count++; // Increment the note vibrato effect counter
+    if (Score_Display_Time > 0) {
+    	--Score_Display_Time;
+    	if (Score_Display_Time == 0) {
+    		Animate_On = 0;
+    		Music_ON = 1;
+    	}
+    }
 
     /* This code applies vibrato to the current note that is playing  */
     if (Vibrato_Count >= Vibrato_Rate)
@@ -211,7 +218,7 @@ void SysTick_Handler(void)
         Delay_counter++;
         if (Delay_counter > Delay_msec)
         {
-            Delay_counter = 0;
+        	Delay_counter = 0;
 
             // Write 8 chars to the 7-seg display
             Seven_Segment_Digit(7, *(Message_Pointer),   0);
@@ -237,7 +244,7 @@ void SysTick_Handler(void)
     // GAME MODE: refresh display every SysTick using current paddle + note
     if (Started && (Animate_On == 0))
     {
-        Update_Display(INDEX);
+    	Update_Display(INDEX);
     }
 
     HAL_IncTick();
@@ -263,26 +270,71 @@ void TIM7_IRQHandler(void)
 	ramp++;
 
 	/* This code plays the song from the song array structure */
-	if ((Music_ON > 0) && (Song[INDEX].note > 0) && ((Song[INDEX].tempo/Song[INDEX].size - Song[INDEX].space) > COUNT))
+	if ((Music_ON > 0) && (Song[INDEX].note > 0) && (COUNT < Play_Duration))
 	{
 
 		if (Song[INDEX].note <= TONE)
 		{
-			GPIOD->ODR ^= 1;
+			GPIOD->ODR ^= 1 & Hit_Note;
 			TONE = 0;
 		}
 	}
-	else if ((Music_ON > 0) && Song[INDEX].tempo/Song[INDEX].size >= COUNT)
+	else if ((Music_ON > 0) && COUNT >= Duration)
 	{
 	    COUNT = 0;
 	    TONE  = 0;
 	    if (!(Song[INDEX].end))
 	    {
 	        INDEX++;
+	        SetupDuration();
 	        Save_Note = Song[INDEX].note;
 
 	        // Update Guitar Hero display for current + next 3 notes
+	        Game_Score += Hit_Note;
+	        Misses += !Hit_Note;
 	        Update_Display(INDEX);
+	    } else {
+	    	INDEX = 0;
+	    	Play_Speed -= 0.1f;
+	    	if (Play_Speed < 0.33f) {
+	    		Play_Speed = 0.33f;
+	    	}
+	    	COUNT     = 0;
+	    	TONE      = 0;
+	    	Save_Note = Song[0].note;
+	    	Music_ON = 0;
+	    	Score_Display_Time = 5000;
+
+	    	Animate_On = 1;
+        Delay_counter   = 200;     // reset counter
+	    	Delay_msec      = 200;   // scroll speed
+
+
+	    	static char msg[] = {SPACE, SPACE, SPACE, SPACE, SPACE, SPACE, SPACE, CHAR_S, CHAR_C, CHAR_O, CHAR_R, CHAR_E, SPACE, SPACE, SPACE, SPACE, SPACE, SPACE, SPACE, SPACE, SPACE, SPACE, SPACE, SPACE};
+	    	int score_base = 13;
+
+
+	    	if (Misses > MISSMAX) {
+	    		  Score_Display_Time = -1;
+	    		  msg[5] = CHAR_G;
+	    		  msg[6] = CHAR_A;
+	    		  msg[7] = CHAR_M;
+	    		  msg[8] = CHAR_E;
+	    		  msg[9] = SPACE;
+	    		  msg[10] = CHAR_O;
+	    		  msg[11] = CHAR_V;
+	    		  msg[12] = CHAR_E;
+	    		  msg[13] = CHAR_R;
+	    		  score_base = 15;
+	      }
+	    	msg[score_base + 0] = (Game_Score / 1000) % 10;
+	    		    	msg[score_base + 1] = (Game_Score / 100) % 10;
+	    		    	msg[score_base + 2] = (Game_Score / 10) % 10;
+	    		    	msg[score_base + 3] = (Game_Score / 1) % 10;
+	    	Misses = -1;
+	    	Message_Pointer = msg;
+	    	Save_Pointer    = msg;
+	    	Message_Length  = sizeof(msg);
 	    }
 	}
 	else if (Music_ON == 0)

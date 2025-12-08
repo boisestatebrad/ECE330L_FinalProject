@@ -104,6 +104,13 @@ char *Save_Pointer;
 int Delay_msec = 0;
 int Delay_counter = 0;
 int SPEED = 0;
+int Game_Score = 0;
+int Misses = 0;
+_Bool Hit_Note = 0;
+int Duration;
+int Play_Duration;
+float Play_Speed;
+uint32_t Score_Display_Time = 0;
 
 //int CRC_Tx = 0xd37e11c9;
 //int CRC_Rx = 0;
@@ -177,13 +184,14 @@ void Update_Display(int index)
     }
 
     // Current note: "d" / cube
-    if ((index < 100) && !Song[index].end && (Song[index].note != rest))
+    if ((index < 100) && (Song[index].note != rest))
     {
         int d = NoteToDigit(Song[index].note);
         if (d >= 0)
         {
             Display[d] = CHAR_D;   // current note symbol
         }
+        Hit_Note = d == Paddle_Center;
     }
 
     // Now output with paddle dots overlaid using Paddle_Center
@@ -221,6 +229,14 @@ static uint16_t Read_Pot(void)
 
     value = (uint16_t)ADC1->DR;       // read result (also clears EOC)
     return value;
+}
+
+// Sets up a scaled duration of the notes
+void SetupDuration(void) {
+	Duration = Song[INDEX].tempo/Song[INDEX].size;
+	Play_Duration = Duration - Song[INDEX].space;
+	Duration = (int)((float)Duration * Play_Speed);
+	Play_Duration = (int)((float)Play_Duration * Play_Speed);
 }
 
 
@@ -367,32 +383,32 @@ int main(void)
   Song[12].space = 100;
   Song[12].end = 0;
   Song[13].note = rest;
-  Song[13].size = _8th;
+  Song[13].size = quarter;
   Song[13].tempo = 1400;
   Song[13].space = 10;
   Song[13].end = 0;
   Song[14].note = E5;
-  Song[14].size = _8th;
+  Song[14].size = quarter;
   Song[14].tempo = 1400;
   Song[14].space = 10;
   Song[14].end = 0;
   Song[15].note = D5;
-  Song[15].size = _8th;
+  Song[15].size = quarter;
   Song[15].tempo = 1400;
   Song[15].space = 10;
   Song[15].end = 0;
   Song[16].note = Cs5_Db5;
-  Song[16].size = _8th;
+  Song[16].size = quarter;
   Song[16].tempo = 1400;
   Song[16].space = 10;
   Song[16].end = 0;
   Song[17].note = B4;
-  Song[17].size = _8th;
+  Song[17].size = quarter;
   Song[17].tempo = 1400;
   Song[17].space = 10;
   Song[17].end = 0;
   Song[18].note = As4_Bb4;
-  Song[18].size = _8th;
+  Song[18].size = quarter;
   Song[18].tempo = 1400;
   Song[18].space = 10;
   Song[18].end = 0;
@@ -412,12 +428,12 @@ int main(void)
   Song[21].space = 10;
   Song[21].end = 0;
   Song[22].note = Fs4_Gb4;
-  Song[22].size = _8th;
+  Song[22].size = quarter;
   Song[22].tempo = 1400;
   Song[22].space = 10;
   Song[22].end = 0;
   Song[23].note = G4;
-  Song[23].size = _8th;
+  Song[23].size = quarter;
   Song[23].tempo = 1400;
   Song[23].space = 10;
   Song[23].end = 0;
@@ -447,12 +463,12 @@ int main(void)
   Song[28].space = 100;
   Song[28].end = 0;
   Song[29].note = rest;
-  Song[29].size = _8th;
+  Song[29].size = quarter;
   Song[29].tempo = 1400;
   Song[29].space = 10;
   Song[29].end = 0;
   Song[30].note = B4;
-  Song[30].size = _8th;
+  Song[30].size = quarter;
   Song[30].tempo = 1400;
   Song[30].space = 10;
   Song[30].end = 0;
@@ -502,12 +518,12 @@ int main(void)
   Song[39].space = 10;
   Song[39].end = 0;
   Song[40].note = F4;
-  Song[40].size = _8th;
+  Song[40].size = quarter;
   Song[40].tempo = 1400;
   Song[40].space = 10;
   Song[40].end = 0;
   Song[41].note = F4;
-  Song[41].size = _8th;
+  Song[41].size = quarter;
   Song[41].tempo = 1400;
   Song[41].space = 10;
   Song[41].end = 0;
@@ -557,32 +573,32 @@ int main(void)
   Song[50].space = 0;
   Song[50].end = 0;
   Song[51].note = A5;
-  Song[51].size = _8th;
+  Song[51].size = quarter;
   Song[51].tempo = 1400;
   Song[51].space = 10;
   Song[51].end = 0;
   Song[52].note = G5;
-  Song[52].size = _8th;
+  Song[52].size = quarter;
   Song[52].tempo = 1400;
   Song[52].space = 10;
   Song[52].end = 0;
   Song[53].note = F5;
-  Song[53].size = _8th;
+  Song[53].size = quarter;
   Song[53].tempo = 1400;
   Song[53].space = 10;
   Song[53].end = 0;
   Song[54].note = E5;
-  Song[54].size = _8th;
+  Song[54].size = quarter;
   Song[54].tempo = 1400;
   Song[54].space = 10;
   Song[54].end = 0;
   Song[55].note = D5;
-  Song[55].size = _8th;
+  Song[55].size = quarter;
   Song[55].tempo = 1400;
   Song[55].space = 10;
   Song[55].end = 0;
   Song[56].note = Cs5_Db5;
-  Song[56].size = _8th;
+  Song[56].size = quarter;
   Song[56].tempo = 1400;
   Song[56].space = 10;
   Song[56].end = 0;
@@ -602,12 +618,12 @@ int main(void)
   Song[59].space = 10;
   Song[59].end = 0;
   Song[60].note = A4;
-  Song[60].size = _8th;
+  Song[60].size = quarter;
   Song[60].tempo = 1400;
   Song[60].space = 10;
   Song[60].end = 0;
   Song[61].note = As4_Bb4;
-  Song[61].size = _8th;
+  Song[61].size = quarter;
   Song[61].tempo = 1400;
   Song[61].space = 10;
   Song[61].end = 0;
@@ -627,22 +643,22 @@ int main(void)
   Song[64].space = 10;
   Song[64].end = 0;
   Song[65].note = rest;
-  Song[65].size = _16th;
+  Song[65].size = quarter;
   Song[65].tempo = 1400;
   Song[65].space = 10;
   Song[65].end = 0;
   Song[66].note = C5;
-  Song[66].size = _16th;
+  Song[66].size = quarter;
   Song[66].tempo = 1400;
   Song[66].space = 10;
   Song[66].end = 0;
   Song[67].note = D5;
-  Song[67].size = _16th;
+  Song[67].size = quarter;
   Song[67].tempo = 1400;
   Song[67].space = 10;
   Song[67].end = 0;
   Song[68].note = E5;
-  Song[68].size = _16th;
+  Song[68].size = quarter;
   Song[68].tempo = 1400;
   Song[68].space = 10;
   Song[68].end = 0;
@@ -652,12 +668,12 @@ int main(void)
   Song[69].space = 100;
   Song[69].end = 0;
   Song[70].note = rest;
-  Song[70].size = _8th;
+  Song[70].size = quarter;
   Song[70].tempo = 1400;
   Song[70].space = 10;
   Song[70].end = 0;
   Song[71].note = D5;
-  Song[71].size = _8th;
+  Song[71].size = quarter;
   Song[71].tempo = 1400;
   Song[71].space = 10;
   Song[71].end = 0;
@@ -735,9 +751,15 @@ int main(void)
 
 	    	    // 3) Reset song state
 	    	    INDEX     = 0;
+	    	    Game_Score= 0;
+	    	    Hit_Note  = 1;
+	    	    Play_Speed= 2.0f;
 	    	    COUNT     = 0;
 	    	    TONE      = 0;
+	    	    Misses = -1;
 	    	    Save_Note = Song[INDEX].note;
+	    	    SetupDuration();
+	    	    Score_Display_Time = 0;
 	    	    Music_ON  = 1;         // TIM7 starts playing
 
 	    	    // 4) Draw current + next 3 notes once at start
@@ -751,7 +773,7 @@ int main(void)
 		 	     {
 		 	         uint16_t pot = Read_Pot();
 		 	        int center = (pot * 7) / 4095;   // 0..7
-		 	        Paddle_Center = center;
+		 	        Paddle_Center = 7 - center;
 
 		 	     }
 

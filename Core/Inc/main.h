@@ -69,6 +69,17 @@ extern int Delay_msec;
 extern int Delay_counter;
 extern volatile int Paddle_Center;
 extern volatile char Started;
+extern int Game_Score;
+extern int Misses;
+extern int Duration;
+extern int Play_Duration;
+extern float Play_Speed;
+extern _Bool Hit_Note;
+extern uint32_t Score_Display_Time;
+
+#define MISSMAX 25
+
+void SetupDuration(void);
 
 
 
